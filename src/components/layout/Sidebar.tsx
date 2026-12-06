@@ -21,9 +21,11 @@ import {
 } from 'lucide-react';
 import { useNellyStore } from '../../store/nellyStore';
 import { useTenantStore } from '../../store/tenantStore';
+import { NellySafetyHelmetAvatar } from '../governance/NellySafetyHelmetAvatar';
 
 const navItems = [
   { icon: ShieldCheck, label: 'Stewardship Overview', id: 'executive' },
+  { icon: ShieldAlert, label: 'Governance & Assurance (G.E.A.R.)', id: 'governance' },
   { icon: Bot, label: 'Nelly Posture & Hazard Monitoring Engine (3D Spine)', id: 'nelly' },
   { icon: ClipboardCheck, label: 'Statutory Risk & Governance (GN R1589)', id: 'statutory-governance' },
   { icon: Award, label: 'Ergonomics Training & Certification', id: 'training' },
@@ -56,6 +58,7 @@ export const isTabActive = (itemId: string, currentTab: string): boolean => {
   if (itemId === 'checklist' && ['checklist', 'kiosk', 'daily-checklist'].includes(norm)) return true;
   if (itemId === 'hr' && ['hr', 'hr-dashboard', 'hr-compliance', 'compliance'].includes(norm)) return true;
   if (itemId === 'executive' && ['executive', 'stewardship', 'executive-briefing', 'dashboard'].includes(norm)) return true;
+  if (itemId === 'governance' && ['governance', 'governance-assurance', 'assurance'].includes(norm)) return true;
   return false;
 };
 
@@ -184,18 +187,17 @@ export const Sidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed }
 
         <div className="mt-3 pt-3 overflow-hidden border-t border-white/10 flex flex-col gap-2 shrink-0">
           <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
-            <img
-              src="/assets/nelly-male-avatar.png"
-              alt="Nelly Advisor Avatar"
-              className="w-8 h-8 rounded-full object-cover object-top border border-[#D97706]/60 shrink-0"
+            <NellySafetyHelmetAvatar
+              size="sm"
+              label="Nelly • Protective Safety Helmet Emblem"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest truncate">
                   Active Tenant
                 </span>
-                <span className="text-[8px] font-mono text-amber-300 shrink-0">
-                  en-ZA Luke
+                <span className="text-[8px] font-mono text-[#F59E0B] shrink-0">
+                  OHS Haven
                 </span>
               </div>
               <p className="text-xs font-bold text-white truncate">{companyName}</p>

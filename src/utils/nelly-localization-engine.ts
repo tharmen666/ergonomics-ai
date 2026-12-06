@@ -1,4 +1,9 @@
 import type { Language } from './translations';
+import {
+    DEFAULT_NEURAL_VOICE_ID,
+    EXCLUDED_FEMALE_VOICE_REGEX,
+    resolveErgoMaleNeuralVoice,
+} from './neuralVoiceRegistry';
 
 export type NellyVoiceTier = 'en-ZA' | 'en-GB' | 'en-fallback' | 'default';
 
@@ -56,8 +61,7 @@ export const NELLY_VOICE_PROFILE = {
         'james',
         'mark',
     ],
-    femaleVoiceRegex:
-        /\b(leah|leah online|zira|jenny|aria|susan|hazel|libby|sonia|samantha|karen|victoria|ayanda|female|woman|kate|serena|martha|moira|tessa)\b/i,
+    femaleVoiceRegex: EXCLUDED_FEMALE_VOICE_REGEX,
 } as const;
 
 export const REGIONAL_SUBTITLE_DEFAULTS: Record<string, RegionalSubtitleDefault> = {
@@ -128,7 +132,11 @@ const buildResolved = (
  * Tier 3: Default English male fallback (Microsoft Guy, Andrew, David, Google US English Male)
  * Tier 4: First non-female or default system voice
  */
-export function resolveNellyVoice(voices: SpeechSynthesisVoice[]): ResolvedNellyVoice {
+export function resolveNellyVoice(
+    voices: SpeechSynthesisVoice[],
+    preferredLang?: string,
+    countryCode?: string
+): ResolvedNellyVoice {
     if (!voices || voices.length === 0) {
         return buildResolved(null, 'default');
     }
@@ -136,7 +144,30 @@ export function resolveNellyVoice(voices: SpeechSynthesisVoice[]): ResolvedNelly
     const { preferredZaVoices, preferredGbVoices, preferredFallbackMaleVoices, femaleVoiceRegex } =
         NELLY_VOICE_PROFILE;
 
-    // Tier 1: en-ZA male voices (and any en-ZA voice before leaving South African English)
+    // Optional regional/language male match when a non-en-ZA accent is requested
+    if (preferredLang || countryCode) {
+        const neural = resolveErgoMaleNeuralVoice(countryCode, preferredLang);
+        if (neural.voiceId !== DEFAULT_NEURAL_VOICE_ID) {
+            const targetLocale = neural.locale.toLowerCase();
+            const targetPrefix = targetLocale.split('-')[0];
+            const regionalMale =
+                voices.find(
+                    (v) =>
+                        normalizeLang(v.lang) === targetLocale &&
+                        !femaleVoiceRegex.test(v.name || '')
+                ) ||
+                voices.find(
+                    (v) =>
+                        normalizeLang(v.lang).startsWith(`${targetPrefix}-`) &&
+                        !femaleVoiceRegex.test(v.name || '')
+                );
+            if (regionalMale) {
+                return buildResolved(regionalMale, 'en-ZA');
+            }
+        }
+    }
+
+    // Tier 1: en-ZA male voices (never pick a female voice if non-female voices exist)
     for (const pattern of preferredZaVoices) {
         const match = voices.find((v) => {
             const normLang = normalizeLang(v.lang);
@@ -156,9 +187,6 @@ export function resolveNellyVoice(voices: SpeechSynthesisVoice[]): ResolvedNelly
         (v) => normalizeLang(v.lang).startsWith('en-za') && !femaleVoiceRegex.test(v.name || '')
     );
     if (anyZaNonFemale) return buildResolved(anyZaNonFemale, 'en-ZA');
-
-    const anyZaVoice = voices.find((v) => normalizeLang(v.lang).startsWith('en-za'));
-    if (anyZaVoice) return buildResolved(anyZaVoice, 'en-ZA');
 
     // Tier 2: en-GB natural male voices
     for (const pattern of preferredGbVoices) {
@@ -206,10 +234,7 @@ export function resolveNellyVoice(voices: SpeechSynthesisVoice[]): ResolvedNelly
     );
     if (anyEnNonFemale) return buildResolved(anyEnNonFemale, 'en-fallback');
 
-    const anyEnVoice = voices.find((v) => normalizeLang(v.lang).startsWith('en'));
-    if (anyEnVoice) return buildResolved(anyEnVoice, 'en-fallback');
-
-    // Tier 4: Any non-female system voice
+    // Tier 4: Any non-female system voice (never return female unless zero non-female voices exist)
     const nonFemaleAny = voices.find((v) => !femaleVoiceRegex.test(v.name || ''));
-    return buildResolved(nonFemaleAny || voices[0] || null, 'default');
+    return buildResolved(nonFemaleAny || null, 'default');
 }

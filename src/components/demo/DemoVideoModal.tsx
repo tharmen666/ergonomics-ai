@@ -145,8 +145,8 @@ export const DemoVideoModal: React.FC<DemoVideoModalProps> = ({ isOpen, onClose 
               playsInline
               preload="metadata"
               autoPlay
-              poster="/assets/nelly-male-avatar.png"
-              title="ErgoSafe Reborn V3 2-Minute Narrated Executive Demo"
+              poster="/assets/nelly-safety-helmet.svg"
+              title="ErgoSafe Reborn / OHS Haven 2-Minute Narrated Executive Demo"
             />
           </div>
 

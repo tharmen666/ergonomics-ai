@@ -18,6 +18,8 @@ import {
 import { ReasoningLog } from '../agent/ReasoningLog';
 import { translations, type Language } from '../../utils/translations';
 import { VOICEOVER_ACCENT_MAP, speakWithSubtitles, toggleMute, getIsMuted } from '../../utils/speech';
+import { resolveErgoMaleNeuralVoice } from '../../utils/neuralVoiceRegistry';
+import { useAssuranceLedgerStore } from '../../lib/governance/assurance-ledger';
 
 import {
     useNellyStore,
@@ -33,6 +35,8 @@ import { NELLY_REPLIES, nellyReplyPair, type NellyReplyKey } from './nellyReplie
 import { triage, newTriageSession, type TriageSession } from '../../lib/nellyTriage';
 import { reportsEmergency } from '../../utils/emergencyIntent';
 import { AITransparencyBadge } from '../compliance/AITransparencyBadge';
+import { NellySafetyHelmetAvatar } from '../governance/NellySafetyHelmetAvatar';
+import { NELLY_HUD_TITLE, NELLY_TELEMETRY_BADGES } from '../../lib/governance/nelly-governance-brain';
 
 interface NellyInterfaceProps {
     language?: Language;
@@ -108,9 +112,11 @@ export const NellyInterface = ({
     const isSpeaking = propIsSpeaking !== undefined ? propIsSpeaking : store.isSpeaking;
     const { markIntroduced, activeSubtitle, activeVoice, activeSidePanelTab, setActiveSidePanelTab } = store;
 
+    const { activeCountry } = useAssuranceLedgerStore();
     const safeTab = normalizeNellySidePanelTab(activeSidePanelTab);
     const activeLang: Language = language && translations[language] ? language : 'en';
     const currentAccent = VOICEOVER_ACCENT_MAP[activeLang] || VOICEOVER_ACCENT_MAP['en'];
+    const resolvedNeural = resolveErgoMaleNeuralVoice(activeCountry, activeLang);
     const subtitleDisplay =
         activeSubtitle && activeSubtitle.lang === activeLang
             ? activeSubtitle.text
@@ -182,7 +188,7 @@ export const NellyInterface = ({
                 setLastQuickReply(text);
                 store.setSpeaking(true);
                 store.setGuidance(text);
-                speakWithSubtitles(spoken, text, 'en', () => store.setSpeaking(false));
+                speakWithSubtitles(spoken, text, activeLang, () => store.setSpeaking(false));
                 setUserInput('');
                 return;
             }
@@ -355,17 +361,17 @@ export const NellyInterface = ({
                 return (
                     <div className="space-y-3">
                         <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
-                            <img
-                                src="/assets/nelly-male-avatar.png"
-                                alt="Nelly Male Advisor"
-                                className="w-11 h-11 rounded-full object-cover object-top border border-amber-400/60 shrink-0"
+                            <NellySafetyHelmetAvatar
+                                size="md"
+                                isSpeaking={isSpeaking}
+                                label="Nelly • Protective Safety Helmet Emblem"
                             />
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs font-black text-white truncate">
-                                    {activeVoice?.name || 'en-ZA-LukeNeural (Demo Voicenote)'}
+                                    {activeVoice?.name || resolvedNeural.displayName}
                                 </p>
                                 <p className="text-[10px] text-emerald-300 font-mono">
-                                    Locale: en-ZA • Rate: 0.96x • Pitch: 1.0
+                                    Voice: {resolvedNeural.voiceId} • Accent: {resolvedNeural.locale} • Rate: 0.96x
                                 </p>
                             </div>
                         </div>
@@ -506,12 +512,10 @@ export const NellyInterface = ({
                             <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold">
                                 <span
                                     data-testid="nelly-voice-badge"
-                                    title={activeVoice?.name || 'en-ZA-LukeNeural (Demo Voicenote)'}
+                                    title={activeVoice?.name || resolvedNeural.displayName}
                                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-950/70 border border-emerald-500/30 text-emerald-300"
                                 >
-                                    {activeVoice?.engine === 'voicenote' || !activeVoice
-                                        ? 'Voice: en-ZA (LukeNeural)'
-                                        : `Voice: ${activeVoice.tier === 'en-ZA' ? 'en-ZA' : activeVoice.lang} • 0.96x`}
+                                    {`Voice: ${resolvedNeural.accentBadge}`}
                                 </span>
                                 <span
                                     data-testid="nelly-subtitle-lang"
@@ -579,17 +583,16 @@ export const NellyInterface = ({
             className="w-[calc(100vw-2rem)] max-w-[360px] sm:max-w-[380px] bg-ohs-navy/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-4 shadow-2xl pointer-events-auto max-h-[82dvh] flex flex-col min-h-0"
         >
             {/* Header */}
-            <div className="flex items-center justify-between mb-2 border-b border-white/5 pb-2 shrink-0">
-                <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full overflow-hidden border border-amber-400/50 shrink-0 bg-slate-900">
-                        <img
-                            src="/assets/nelly-male-avatar.png"
-                            alt="Nelly AI Advisor"
-                            className="w-full h-full object-cover object-top"
-                        />
-                    </div>
-                    <span className="text-[10px] font-black text-ohs-orange uppercase tracking-widest">
-                        Nelly Intelligence Grid
+            <div className="flex flex-col gap-1.5 mb-2 border-b border-white/5 pb-2 shrink-0">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 min-w-0">
+                    <NellySafetyHelmetAvatar
+                        size="xs"
+                        isSpeaking={isSpeaking}
+                        label="Nelly • Safety Helmet Emblem"
+                    />
+                    <span className="text-[9.5px] font-black text-[#F59E0B] uppercase tracking-wider truncate">
+                        {NELLY_HUD_TITLE}
                     </span>
                     <button
                         type="button"
@@ -597,7 +600,7 @@ export const NellyInterface = ({
                             const muted = toggleMute();
                             store.setSpeaking(!muted);
                         }}
-                        className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                        className={`p-1.5 rounded-lg border transition-all cursor-pointer shrink-0 ${
                             getIsMuted()
                                 ? 'bg-red-500/20 text-red-400 border-red-500/30'
                                 : 'bg-ohs-orange/20 text-ohs-orange border-ohs-orange/30 hover:bg-ohs-orange/30'
@@ -607,7 +610,7 @@ export const NellyInterface = ({
                         {getIsMuted() ? <VolumeX size={14} /> : <Volume2 size={14} />}
                     </button>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
                     <button
                         type="button"
                         aria-label="Minimize"
@@ -627,6 +630,17 @@ export const NellyInterface = ({
                         <X size={14} />
                     </button>
                 </div>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {NELLY_TELEMETRY_BADGES.map((badge) => (
+                  <span
+                    key={badge}
+                    className="text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-[#002E4E] text-[#F3F0EC] border border-[#006097]/70"
+                  >
+                    {badge}
+                  </span>
+                ))}
+              </div>
             </div>
 
             {/* Side Panel Navigation Tabs */}

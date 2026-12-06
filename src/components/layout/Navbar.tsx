@@ -17,7 +17,7 @@ interface NavbarProps {
   setActiveTab: (id: string) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ setActiveTab }) => {
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
   const {
     isSidebarCollapsed,
     setSidebarCollapsed,
@@ -98,6 +98,9 @@ export const Navbar: React.FC<NavbarProps> = ({ setActiveTab }) => {
               ERGOSAFE <span className="text-emerald-400">REBORN</span>
             </h1>
             <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="text-[8px] sm:text-[9px] font-bold text-[#F59E0B] bg-[#002E4E] px-1.5 py-0.5 rounded border border-[#006097] whitespace-nowrap">
+                OHS Haven
+              </span>
               <span className="text-[8px] sm:text-[9px] font-mono text-cyan-300/90 bg-cyan-500/10 px-1.5 py-0.5 rounded border border-cyan-500/30 truncate">
                 Build: {__APP_BUILD__}
               </span>
@@ -118,6 +121,22 @@ export const Navbar: React.FC<NavbarProps> = ({ setActiveTab }) => {
             <span className={`w-2 h-2 rounded-full ${privacyAccepted ? 'bg-emerald-400' : 'bg-amber-400'}`} />
             <span>{privacyAccepted ? 'Privacy Notice Accepted' : 'Privacy Notice Pending'}</span>
           </div>
+
+          {/* Governance & Assurance Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setActiveTab(activeTab === 'governance' ? 'executive' : 'governance')}
+            data-testid="navbar-governance-toggle"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-xl font-black text-[11px] transition-all shadow-md leading-none cursor-pointer whitespace-nowrap border ${
+              activeTab === 'governance'
+                ? 'bg-[#F59E0B] text-slate-950 border-[#F59E0B]'
+                : 'bg-[#002E4E] hover:bg-[#006097] text-[#F3F0EC] border-[#006097]'
+            }`}
+            title="Toggle OHS & AI Governance Assurance Console (/governance)"
+          >
+            <ShieldCheck size={13} className={activeTab === 'governance' ? 'text-slate-950' : 'text-[#F59E0B]'} />
+            <span>Governance &amp; Assurance</span>
+          </button>
 
           {/* Wingman Toggle Button */}
           <button
@@ -271,6 +290,26 @@ export const Navbar: React.FC<NavbarProps> = ({ setActiveTab }) => {
                 <span className="text-[10px] uppercase font-mono">
                   {isLiveTelemetryOpen ? 'Active' : 'Launch'}
                 </span>
+              </button>
+
+              {/* Governance & Assurance Action (Mobile) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab(activeTab === 'governance' ? 'executive' : 'governance');
+                  setIsMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center justify-between p-2.5 rounded-xl font-bold text-xs border transition-colors cursor-pointer ${
+                  activeTab === 'governance'
+                    ? 'bg-[#F59E0B] text-slate-950 border-[#F59E0B]'
+                    : 'bg-[#002E4E] hover:bg-[#006097] text-white border-[#006097]'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <ShieldCheck size={14} className={activeTab === 'governance' ? 'text-slate-950' : 'text-[#F59E0B]'} />
+                  <span>Governance &amp; Assurance</span>
+                </span>
+                <span className="text-[10px] font-mono">/governance</span>
               </button>
 
               {/* Trust & Enterprise Licensing Action */}

@@ -14,6 +14,7 @@
     "claude:pack": "python scripts/pack_for_claude.py"
   },
   "dependencies": {
+    "@andresaya/edge-tts": "^1.9.1",
     "@mediapipe/tasks-vision": "^1.1.1",
     "@react-three/drei": "^9.99.0",
     "@react-three/fiber": "^8.15.16",

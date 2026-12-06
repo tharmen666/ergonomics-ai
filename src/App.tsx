@@ -37,6 +37,8 @@ const SmartBreakTimer = lazy(() => import('./components/SmartBreakTimer').then(m
 const SOPGenerator = lazy(() => import('./components/SOPGenerator').then(m => ({ default: m.SOPGenerator })));
 const StatutoryErgonomicsModule = lazy(() => import('./features/compliance/StatutoryErgonomicsModule').then(m => ({ default: m.StatutoryErgonomicsModule })));
 const EnterpriseTrustCenter = lazy(() => import('./features/trust/EnterpriseTrustCenter').then(m => ({ default: m.EnterpriseTrustCenter })));
+const GovernanceAssurancePage = lazy(() => import('./features/governance/GovernanceAssurancePage').then(m => ({ default: m.GovernanceAssurancePage })));
+import { VoiceGovernanceTour } from './components/governance/VoiceGovernanceTour';
 
 // Architectural alias components
 export const Spinal3D = RiskyBehaviorsPage;
@@ -116,6 +118,7 @@ const VALID_TAB_IDS = new Set([
   'reports', 'analytics', 'audit-logs', 'regulatory-logs',
   'trust-center', 'trust', 'enterprise-licensing',
   'statutory-governance', 'statutory-ergonomics', 'gn-r1589',
+  'governance', 'governance-assurance', 'assurance',
   'settings', 'team', 'admin', 'master-admin', 'demo', 'tenant-portal',
 ]);
 
@@ -266,6 +269,12 @@ function renderTabContent(activeTab: string, setActiveTab: (id: string) => void)
     case 'enterprise-licensing':
       return <EnterpriseTrustCenter />;
 
+    // Unified OHS & AI Governance Assurance Console
+    case 'governance':
+    case 'governance-assurance':
+    case 'assurance':
+      return <GovernanceAssurancePage />;
+
     // Statutory Ergonomics Governance (GN R1589 + ISO 45001)
     case 'statutory-governance':
     case 'statutory-ergonomics':
@@ -290,9 +299,30 @@ function renderTabContent(activeTab: string, setActiveTab: (id: string) => void)
 
 function App() {
   const { companyId, isAdmin, userId } = useTenantStore();
-  const [activeTab, setActiveTabRaw] = useState('executive');
-  const setActiveTab = (id: string) => setActiveTabRaw(normalizeTabId(id));
+  const [activeTab, setActiveTabRaw] = useState(() =>
+    typeof window !== 'undefined' && window.location.pathname === '/governance' ? 'governance' : 'executive',
+  );
+  const setActiveTab = (id: string) => {
+    const next = normalizeTabId(id);
+    setActiveTabRaw(next);
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      const targetPath = next === 'governance' ? '/governance' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState({}, '', targetPath);
+      }
+    }
+  };
   const normalizedTab = normalizeTabId(activeTab);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname === '/governance') {
+        setActiveTabRaw('governance');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const {
     isLiveTelemetryOpen,
     setIsLiveTelemetryOpen,
@@ -340,6 +370,7 @@ function App() {
         <TourManager setActiveTab={setActiveTab} />
 
         <NellyAvatar />
+        <VoiceGovernanceTour onOpenGovernance={() => setActiveTab('governance')} />
         <GEAROverlay />
         <BBSCorrectiveActionOverlay />
         <DemoVideoModal isOpen={isDemoModalOpen} onClose={() => setIsDemoModalOpen(false)} />

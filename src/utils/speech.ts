@@ -1,10 +1,15 @@
 import { useNellyStore } from '../store/nellyStore';
+import { useAssuranceLedgerStore } from '../lib/governance/assurance-ledger';
 import { translations, type Language } from './translations';
 import {
     NELLY_VOICE_PROFILE,
     resolveNellyVoice,
     type ResolvedNellyVoice,
 } from './nelly-localization-engine';
+import {
+    fetchNeuralTtsAudioUrl,
+    resolveErgoMaleNeuralVoice,
+} from './neuralVoiceRegistry';
 
 export interface VoiceConfig {
     displayName: string;
@@ -27,7 +32,7 @@ export const VOICEOVER_ACCENT_MAP: Record<string, VoiceConfig> = {
     zu: {
         displayName: 'isiZulu',
         regionalAccent: 'zu-ZA',
-        elevenLabsVoiceId: 'en-ZA-LukeNeural',
+        elevenLabsVoiceId: 'zu-ZA-ThembaNeural',
         persona: 'male',
         locale: 'zu-ZA',
         audioPathPattern: '/assets/audio/zu/scene{scene}.mp3',
@@ -51,7 +56,7 @@ export const VOICEOVER_ACCENT_MAP: Record<string, VoiceConfig> = {
     sw: {
         displayName: 'KiSwahili',
         regionalAccent: 'sw-KE',
-        elevenLabsVoiceId: 'en-ZA-LukeNeural',
+        elevenLabsVoiceId: 'sw-KE-RafikiNeural',
         persona: 'male',
         locale: 'sw-KE',
         audioPathPattern: '/assets/audio/sw/scene{scene}.mp3',
@@ -59,7 +64,7 @@ export const VOICEOVER_ACCENT_MAP: Record<string, VoiceConfig> = {
     af: {
         displayName: 'Afrikaans',
         regionalAccent: 'af-ZA',
-        elevenLabsVoiceId: 'en-ZA-LukeNeural',
+        elevenLabsVoiceId: 'af-ZA-WillemNeural',
         persona: 'male',
         locale: 'af-ZA',
         audioPathPattern: '/assets/audio/af/scene{scene}.mp3',
@@ -67,7 +72,7 @@ export const VOICEOVER_ACCENT_MAP: Record<string, VoiceConfig> = {
     fr: {
         displayName: 'Français',
         regionalAccent: 'fr-FR',
-        elevenLabsVoiceId: 'en-ZA-LukeNeural',
+        elevenLabsVoiceId: 'fr-FR-YvesNeural',
         persona: 'male',
         locale: 'fr-FR',
         audioPathPattern: '/assets/audio/fr/scene{scene}.mp3',
@@ -75,7 +80,7 @@ export const VOICEOVER_ACCENT_MAP: Record<string, VoiceConfig> = {
     de: {
         displayName: 'German',
         regionalAccent: 'de-DE',
-        elevenLabsVoiceId: 'en-ZA-LukeNeural',
+        elevenLabsVoiceId: 'de-DE-ChristophNeural',
         persona: 'male',
         locale: 'de-DE',
         audioPathPattern: '/assets/audio/de/scene{scene}.mp3',
@@ -83,7 +88,7 @@ export const VOICEOVER_ACCENT_MAP: Record<string, VoiceConfig> = {
     zh: {
         displayName: 'Mandarin Chinese',
         regionalAccent: 'zh-CN',
-        elevenLabsVoiceId: 'en-ZA-LukeNeural',
+        elevenLabsVoiceId: 'zh-CN-YunyangNeural',
         persona: 'male',
         locale: 'zh-CN',
         audioPathPattern: '/assets/audio/zh/scene{scene}.mp3',
@@ -148,6 +153,7 @@ let cachedVoices: SpeechSynthesisVoice[] = [];
 let pendingAutoplaySpeech: (() => void) | null = null;
 let activeSpeakRequestId = 0;
 let activeVoicenoteAudio: HTMLAudioElement | null = null;
+let activeTtsAbort: AbortController | null = null;
 
 export const toggleMute = (): boolean => {
     isAudioMuted = !isAudioMuted;
@@ -343,7 +349,26 @@ export const speakNellyGuidance = (
 
     const requestId = ++activeSpeakRequestId;
     pendingAutoplaySpeech = null;
+    if (activeTtsAbort) {
+        activeTtsAbort.abort();
+        activeTtsAbort = null;
+    }
     stopVoicenoteAudio();
+
+    let activeCountry = 'ZA';
+    try {
+        activeCountry = useAssuranceLedgerStore.getState().activeCountry || 'ZA';
+    } catch {
+        activeCountry = 'ZA';
+    }
+    const resolvedNeural = resolveErgoMaleNeuralVoice(
+        activeCountry,
+        lang && lang !== 'en-ZA' ? lang : normalizedSubtitleLang
+    );
+    const textToSpeak =
+        resolvedNeural.speaksNativeLang && subtitleText && subtitleText.trim()
+            ? subtitleText.trim()
+            : cleanText;
 
     if ('speechSynthesis' in window) {
         const synth = window.speechSynthesis;
@@ -391,7 +416,11 @@ export const speakNellyGuidance = (
         (window as any).__activeUtterance = utterance;
         (window as any).__activeSpeechUtterance = utterance;
 
-        const initialResolved = resolveNellyVoice(getAvailableVoices());
+        const initialResolved = resolveNellyVoice(
+            getAvailableVoices(),
+            resolvedNeural.locale,
+            activeCountry
+        );
         if (initialResolved.voice) {
             try {
                 utterance.voice = initialResolved.voice;
@@ -430,7 +459,11 @@ export const speakNellyGuidance = (
                 return;
             }
             try {
-                const resolved = resolveNellyVoice(getAvailableVoices());
+                const resolved = resolveNellyVoice(
+                    getAvailableVoices(),
+                    resolvedNeural.locale,
+                    activeCountry
+                );
                 if (resolved.voice) {
                     try {
                         utterance.voice = resolved.voice;
@@ -576,7 +609,10 @@ export const speakNellyGuidance = (
         return utterance;
     };
 
-    const voicenoteUrl = matchLukeVoicenoteClip(cleanText);
+    const voicenoteUrl =
+        resolvedNeural.voiceId === 'en-ZA-LukeNeural'
+            ? matchLukeVoicenoteClip(textToSpeak)
+            : null;
     if (voicenoteUrl && typeof Audio !== 'undefined') {
         const audio = new Audio(voicenoteUrl);
         audio.preload = 'auto';
@@ -613,7 +649,7 @@ export const speakNellyGuidance = (
             store.setActiveSubtitle({
                 text: effectiveSubtitle,
                 lang: normalizedSubtitleLang,
-                spokenText: cleanText,
+                spokenText: textToSpeak,
             });
         } catch {
             // ignore
@@ -700,6 +736,134 @@ export const speakNellyGuidance = (
         return null;
     }
 
+    // Live Edge Neural TTS (/api/tts) for all dynamic Q&A, training, triage & regional accents
+    if (typeof Audio !== 'undefined' && typeof fetch === 'function') {
+        const controller = new AbortController();
+        activeTtsAbort = controller;
+
+        const neuralTelemetry = {
+            name: resolvedNeural.displayName,
+            voiceId: resolvedNeural.voiceId,
+            lang: resolvedNeural.locale,
+            tier: 'en-ZA' as const,
+            targetLocale: resolvedNeural.locale,
+            utteranceLang: resolvedNeural.locale,
+            rate: NELLY_VOICE_PROFILE.rate,
+            pitch: NELLY_VOICE_PROFILE.pitch,
+            engine: 'neural-tts' as const,
+            audioSrc: '/api/tts',
+            subtitleLang: normalizedSubtitleLang,
+            subtitleText: effectiveSubtitle,
+        };
+
+        (window as any).__nellyActiveVoice = neuralTelemetry;
+        try {
+            const store = useNellyStore.getState();
+            store.setActiveVoice({
+                name: resolvedNeural.displayName,
+                lang: resolvedNeural.locale,
+                tier: 'en-ZA',
+                rate: NELLY_VOICE_PROFILE.rate,
+                pitch: NELLY_VOICE_PROFILE.pitch,
+                engine: 'neural-tts',
+                audioSrc: '/api/tts',
+            });
+            store.setActiveSubtitle({
+                text: effectiveSubtitle,
+                lang: normalizedSubtitleLang,
+                spokenText: textToSpeak,
+            });
+        } catch {
+            // ignore
+        }
+
+        void fetchNeuralTtsAudioUrl({
+            text: textToSpeak,
+            countryCode: activeCountry,
+            language: lang && lang !== 'en-ZA' ? lang : normalizedSubtitleLang,
+            rate: NELLY_VOICE_PROFILE.rate,
+            voiceId: resolvedNeural.voiceId,
+            signal: controller.signal,
+        })
+            .then((tts) => {
+                if (activeTtsAbort === controller) {
+                    activeTtsAbort = null;
+                }
+                if (requestId !== activeSpeakRequestId || isAudioMuted) {
+                    return;
+                }
+                const audio = new Audio(tts.url);
+                audio.preload = 'auto';
+                activeVoicenoteAudio = audio;
+
+                let fallbackTriggered = false;
+                const triggerFallback = () => {
+                    if (fallbackTriggered || requestId !== activeSpeakRequestId || isAudioMuted) return;
+                    fallbackTriggered = true;
+                    stopVoicenoteAudio();
+                    startWebSpeechFallback();
+                };
+
+                audio.onplay = () => {
+                    if (requestId !== activeSpeakRequestId) return;
+                    try {
+                        useNellyStore.getState().setSpeaking(true);
+                    } catch {
+                        // ignore
+                    }
+                    if (onStart) onStart();
+                };
+
+                audio.onended = () => {
+                    if (activeVoicenoteAudio === audio) {
+                        activeVoicenoteAudio = null;
+                    }
+                    try {
+                        useNellyStore.getState().setSpeaking(false);
+                    } catch {
+                        // ignore
+                    }
+                    if (onEnd) onEnd();
+                };
+
+                audio.onerror = () => {
+                    triggerFallback();
+                };
+
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch((err: any) => {
+                        if (requestId !== activeSpeakRequestId || isAudioMuted) return;
+                        if (err && err.name === 'NotAllowedError') {
+                            pendingAutoplaySpeech = () => {
+                                if (requestId === activeSpeakRequestId && !isAudioMuted) {
+                                    audio.play().catch(() => triggerFallback());
+                                }
+                            };
+                            try {
+                                useNellyStore.getState().setSpeaking(false);
+                            } catch {
+                                // ignore
+                            }
+                            return;
+                        }
+                        triggerFallback();
+                    });
+                }
+            })
+            .catch(() => {
+                if (activeTtsAbort === controller) {
+                    activeTtsAbort = null;
+                }
+                if (requestId !== activeSpeakRequestId || isAudioMuted) {
+                    return;
+                }
+                startWebSpeechFallback();
+            });
+
+        return null;
+    }
+
     return startWebSpeechFallback();
 };
 
@@ -731,6 +895,10 @@ export const speak = (
 export const stopSpeaking = () => {
     activeSpeakRequestId++;
     pendingAutoplaySpeech = null;
+    if (activeTtsAbort) {
+        activeTtsAbort.abort();
+        activeTtsAbort = null;
+    }
     stopVoicenoteAudio();
     stopSpeechHeartbeat();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {

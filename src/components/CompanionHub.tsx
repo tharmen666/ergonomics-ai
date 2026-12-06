@@ -5,6 +5,7 @@ import {
   Send, RefreshCw, Award, Play, CheckCircle2, AlertTriangle, Lightbulb 
 } from 'lucide-react';
 import { speak } from '../utils/speech';
+import { NellySafetyHelmetAvatar } from './governance/NellySafetyHelmetAvatar';
 
 type LanguageCode = 'en' | 'zu' | 'af' | 'st';
 
@@ -217,14 +218,14 @@ export const CompanionHub: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2.5 rounded-xl">
-            <img
-              src="/assets/nelly-male-avatar.png"
-              alt="Nelly AI Advisor"
-              className="w-9 h-9 rounded-full object-cover object-top border border-[#D97706]/60 shrink-0"
+            <NellySafetyHelmetAvatar
+              size="sm"
+              isSpeaking={isSpeaking}
+              label="Nelly • Protective Safety Helmet Emblem"
             />
             <div>
               <p className="text-xs font-bold text-white">{config.name}</p>
-              <p className="text-[10px] text-ohs-orange font-medium">{activeLanguageLabel.name} ({config.tone}) • en-ZA LukeNeural</p>
+              <p className="text-[10px] text-ohs-orange font-medium">{activeLanguageLabel.name} ({config.tone}) • OHS Haven Safety Emblem</p>
             </div>
           </div>
         </div>
@@ -367,16 +368,14 @@ export const CompanionHub: React.FC = () => {
           {/* Interface Header */}
           <div className="bg-slate-950/80 border-b border-white/10 px-5 py-3.5 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl overflow-hidden border border-[#D97706]/50 shadow-lg shrink-0 bg-slate-900">
-                <img
-                  src="/assets/nelly-male-avatar.png"
-                  alt="Nelly AI Advisor"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
+              <NellySafetyHelmetAvatar
+                size="md"
+                isSpeaking={isSpeaking}
+                label="Nelly • Protective Safety Helmet Emblem"
+              />
               <div>
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  {config.name} <span className="text-emerald-400 text-[10px] font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">en-ZA (LukeNeural)</span>
+                  {config.name} <span className="text-emerald-400 text-[10px] font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Safety Helmet AI</span>
                 </h4>
                 <p className="text-[10px] text-gray-400">Zero-Prompt Natural OHS Dialogue • {activeLanguageLabel.name}</p>
               </div>
