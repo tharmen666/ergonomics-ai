@@ -9,7 +9,6 @@ import { useNellyStore } from './store/nellyStore';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { TourManager } from './components/agent/TourManager';
-import { GEAROverlay } from './components/ui/GEAROverlay';
 import { BBSCorrectiveActionOverlay } from './components/agent/BBSCorrectiveActionOverlay';
 import { ErgoMicroPrompt } from './components/callcenter/ErgoMicroPrompt';
 import { DemoVideoModal } from './components/demo/DemoVideoModal';
@@ -38,7 +37,6 @@ const SOPGenerator = lazy(() => import('./components/SOPGenerator').then(m => ({
 const StatutoryErgonomicsModule = lazy(() => import('./features/compliance/StatutoryErgonomicsModule').then(m => ({ default: m.StatutoryErgonomicsModule })));
 const EnterpriseTrustCenter = lazy(() => import('./features/trust/EnterpriseTrustCenter').then(m => ({ default: m.EnterpriseTrustCenter })));
 const GovernanceAssurancePage = lazy(() => import('./features/governance/GovernanceAssurancePage').then(m => ({ default: m.GovernanceAssurancePage })));
-import { VoiceGovernanceTour } from './components/governance/VoiceGovernanceTour';
 
 // Architectural alias components
 export const Spinal3D = RiskyBehaviorsPage;
@@ -370,8 +368,6 @@ function App() {
         <TourManager setActiveTab={setActiveTab} />
 
         <NellyAvatar />
-        <VoiceGovernanceTour onOpenGovernance={() => setActiveTab('governance')} />
-        <GEAROverlay />
         <BBSCorrectiveActionOverlay />
         <DemoVideoModal isOpen={isDemoModalOpen} onClose={() => setIsDemoModalOpen(false)} />
         {(isWorkspaceModalOpen || activeTab === 'tenant-portal') && (

@@ -165,6 +165,8 @@ export const useNellyStore = create<NellyState>()(
                 }
                 merged.activeSidePanelTab = normalizeNellySidePanelTab(merged.activeSidePanelTab);
                 merged.hasIntroduced = false;
+                merged.isWingmanActive = false;
+                merged.isNellyExpanded = false;
                 merged.isLiveTelemetryOpen = false;
                 merged.isDemoModalOpen = false;
                 merged.isWorkspaceModalOpen = false;
@@ -176,7 +178,9 @@ export const useNellyStore = create<NellyState>()(
             // Exclude non-persistent UI states
             partialize: (state) => {
                 const { 
-                    hasIntroduced: _hasIntroduced, 
+                    hasIntroduced: _hasIntroduced,
+                    isWingmanActive: _isWingmanActive,
+                    isNellyExpanded: _isNellyExpanded,
                     productiveStreak: _productiveStreak, 
                     isLiveTelemetryOpen: _isLiveTelemetryOpen, 
                     isDemoModalOpen: _isDemoModalOpen,

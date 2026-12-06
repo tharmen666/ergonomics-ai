@@ -208,6 +208,43 @@ export function resolveErgoMaleNeuralVoice(
   };
 }
 
+export function formatNarrateButtonLabel(
+  countryCode?: string,
+  language?: string
+): string {
+  const cc = (countryCode || 'ZA').trim().toUpperCase();
+  const langRaw = (language || 'en').trim().toLowerCase();
+  const lang = langRaw.split('-')[0];
+
+  if (lang === 'zu') return 'NARRATE BRIEFING (THEMBA ZU · NEURAL MALE)';
+  if (lang === 'af') return 'NARRATE BRIEFING (WILLEM AF · NEURAL MALE)';
+  if (lang === 'sw') {
+    if (cc === 'TZ' || langRaw === 'sw-tz') {
+      return 'NARRATE BRIEFING (DAUDI SW · NEURAL MALE)';
+    }
+    if (cc === 'UG' || langRaw === 'sw-ug') {
+      return 'NARRATE BRIEFING (RAFIKI UG · NEURAL MALE)';
+    }
+    return 'NARRATE BRIEFING (RAFIKI SW · NEURAL MALE)';
+  }
+  if (lang === 'fr') return 'NARRATE BRIEFING (YVES FR · NEURAL MALE)';
+  if (lang === 'de') return 'NARRATE BRIEFING (CHRISTOPH DE · NEURAL MALE)';
+  if (lang === 'zh') return 'NARRATE BRIEFING (YUNYANG ZH · NEURAL MALE)';
+  if (cc === 'KE' || langRaw === 'en-ke') {
+    return 'NARRATE BRIEFING (CHILEMBA KE · NEURAL MALE)';
+  }
+  if (cc === 'TZ' || langRaw === 'en-tz') {
+    return 'NARRATE BRIEFING (ELIMU TZ · NEURAL MALE)';
+  }
+  if (cc === 'UG' || langRaw === 'en-ug') {
+    return 'NARRATE BRIEFING (CHILEMBA UG · NEURAL MALE)';
+  }
+  if (cc === 'GH' || langRaw === 'en-gh') {
+    return 'NARRATE BRIEFING (ABEO GH · NEURAL MALE)';
+  }
+  return 'NARRATE BRIEFING (LUKE ZA · NEURAL MALE)';
+}
+
 export function normalizeSpeechTokens(rawText: string): string {
   return rawText
     .replace(/ISO\/IEC 42001:2023/g, 'I-S-O 42001')

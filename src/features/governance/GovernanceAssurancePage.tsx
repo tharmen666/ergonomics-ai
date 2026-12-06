@@ -15,6 +15,7 @@ import {
   Scale,
 } from 'lucide-react';
 import { NellySafetyHelmetAvatar } from '../../components/governance/NellySafetyHelmetAvatar';
+import { VoiceGovernanceTour } from '../../components/governance/VoiceGovernanceTour';
 import {
   NELLY_HUD_TITLE,
   NELLY_TELEMETRY_BADGES,
@@ -302,6 +303,9 @@ export const GovernanceAssurancePage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Unified Executive Governance Tour & Live Male Neural Voice Hub (Docked In-Flow) */}
+      <VoiceGovernanceTour defaultExpanded={true} />
 
       {/* 4 Live Posture Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

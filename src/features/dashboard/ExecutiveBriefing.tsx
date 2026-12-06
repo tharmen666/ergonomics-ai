@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
     ShieldAlert,
@@ -23,7 +23,12 @@ import {
 import { GlobalComplianceEngine } from '../../logic/security/semanticFirewall';
 import { useNellyStore } from '../../store/nellyStore';
 import { useComplianceStore } from '../../store/complianceStore';
-import { speak, stopSpeaking } from '../../utils/speech';
+import { useAssuranceLedgerStore } from '../../lib/governance/assurance-ledger';
+import { COUNTRY_PRESETS, governanceVoiceNarrator } from '../../lib/governance/voice-narrator';
+import type { CountryCode } from '../../lib/governance/standards-authority';
+import { NellySafetyHelmetAvatar } from '../../components/governance/NellySafetyHelmetAvatar';
+import { formatNarrateButtonLabel, resolveErgoMaleNeuralVoice } from '../../utils/neuralVoiceRegistry';
+import { stopSpeaking } from '../../utils/speech';
 
 export const REASONABLY_PRACTICABLE_OHS = {
     standardName: "Reasonably Practicable Standard",
@@ -46,8 +51,19 @@ interface ExecutiveBriefingProps {
 export const ExecutiveBriefing = ({ onNavigate }: ExecutiveBriefingProps = {}) => {
     const openStatutoryBreaches = useComplianceStore((s) => s.cases.filter(c => c.status === 'BREACH' && c.escalationState !== 'resolved').length);
     const { language, setIsLiveTelemetryOpen, setWingmanActive, setIsDemoModalOpen } = useNellyStore();
+    const { activeCountry, activeLanguage, setCountry, setLanguage } = useAssuranceLedgerStore();
     const [isNarrating, setIsNarrating] = useState(false);
     const [showSupportingMatrix, setShowSupportingMatrix] = useState(false);
+
+    const neuralVoice = resolveErgoMaleNeuralVoice(activeCountry, activeLanguage);
+    const narrateLabel = formatNarrateButtonLabel(activeCountry, activeLanguage);
+
+    useEffect(() => {
+        return () => {
+            stopSpeaking();
+            governanceVoiceNarrator.stop();
+        };
+    }, []);
 
     const coreModules = [
         {
@@ -145,11 +161,30 @@ export const ExecutiveBriefing = ({ onNavigate }: ExecutiveBriefingProps = {}) =
     const toggleNarration = () => {
         if (isNarrating) {
             stopSpeaking();
+            governanceVoiceNarrator.stop();
             setIsNarrating(false);
         } else {
+            stopSpeaking();
+            governanceVoiceNarrator.stop();
             setIsNarrating(true);
-            const script = `Executive Briefing Narration Active. Welcome to ErgoSafe Reborn V3. This executive summary integrates live OHS Act Section 37 compliance telemetry with statutory ergonomic screening under GN R1589 (Ergonomics Regulations 2019). Core ergonomic risk factors, including manual material handling, cervical spine strain, and workstation micro-break compliance, are systematically resolved via Nelly's Biomechanical Engine. Our platform establishes a legally defensible audit trail under Section 8 of the Occupational Health and Safety Act, reducing corporate musculoskeletal liability.`;
-            speak(script, language, () => setIsNarrating(false));
+            const script = `Executive Briefing Narration Active. Welcome to ErgoSafe Reborn V3. This executive summary integrates live OHS Act Section 37 compliance telemetry with statutory ergonomic screening under GN R1589 Ergonomics Regulations 2019. Core ergonomic risk factors, including manual material handling, cervical spine strain, and workstation micro-break compliance, are systematically resolved via Nelly's Biomechanical Engine. Our platform establishes a legally defensible audit trail under Section 8 of the Occupational Health and Safety Act, reducing corporate musculoskeletal liability.`;
+            void governanceVoiceNarrator.speak({
+                text: script,
+                countryCode: activeCountry,
+                language: activeLanguage,
+                onEnd: () => setIsNarrating(false),
+            });
+        }
+    };
+
+    const handleHeroCountrySwitch = (code: CountryCode) => {
+        stopSpeaking();
+        governanceVoiceNarrator.stop();
+        setIsNarrating(false);
+        setCountry(code);
+        const preset = COUNTRY_PRESETS[code];
+        if (!preset.supportedLanguages.includes(activeLanguage)) {
+            setLanguage(preset.supportedLanguages[0]);
         }
     };
 
@@ -197,9 +232,55 @@ export const ExecutiveBriefing = ({ onNavigate }: ExecutiveBriefingProps = {}) =
                             }`}
                         >
                             {isNarrating ? <VolumeX size={16} /> : <Volume2 size={16} />}
-                            {isNarrating ? 'STOP AUDIO NARRATION' : 'NARRATE BRIEFING (NELLY VOICE)'}
+                            {isNarrating ? 'STOP AUDIO NARRATION' : narrateLabel}
                         </button>
                     </div>
+                </div>
+
+                {/* Unified Governance & Neural Male Voice Status Bar (In-Flow, Zero Overlap) */}
+                <div
+                    data-testid="hero-governance-voice-bar"
+                    className="p-3 sm:px-4 bg-[#041224]/90 border border-[#006097]/65 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 relative z-10"
+                >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <NellySafetyHelmetAvatar size="sm" isSpeaking={isNarrating} />
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-amber-300 truncate">
+                                Live Male Neural Narrator · Zero Female Fallback
+                            </p>
+                            <p className="text-xs font-mono text-cyan-200 truncate" data-testid="hero-active-voice-pill">
+                                {neuralVoice.voiceId} · {neuralVoice.accentBadge}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Hero Country Accent Selector">
+                        {(Object.keys(COUNTRY_PRESETS) as CountryCode[]).map((code) => (
+                            <button
+                                key={code}
+                                type="button"
+                                aria-pressed={activeCountry === code}
+                                onClick={() => handleHeroCountrySwitch(code)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-black border cursor-pointer transition-colors ${
+                                    activeCountry === code
+                                        ? 'bg-[#F59E0B] text-slate-950 border-[#F59E0B]'
+                                        : 'bg-slate-900/90 text-slate-200 border-white/15 hover:bg-white/10'
+                                }`}
+                            >
+                                {code}
+                            </button>
+                        ))}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => onNavigate?.('governance')}
+                        data-testid="hero-open-governance-hub"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#002E4E] hover:bg-[#006097] border border-[#006097] text-xs font-black text-[#F3F0EC] cursor-pointer whitespace-nowrap w-full lg:w-auto"
+                    >
+                        <ShieldCheck size={14} className="text-[#F59E0B]" />
+                        <span>Open Governance &amp; Voice Tour Hub</span>
+                    </button>
                 </div>
 
                 {/* Statutory Competent Person Gate Disclaimer Banner */}

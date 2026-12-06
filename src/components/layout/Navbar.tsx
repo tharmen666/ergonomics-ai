@@ -7,7 +7,6 @@ import {
   Building2,
   Radio,
   X,
-  Play,
 } from 'lucide-react';
 import { useNellyStore } from '../../store/nellyStore';
 import { useTenantStore } from '../../store/tenantStore';
@@ -25,7 +24,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
     setWingmanActive,
     isLiveTelemetryOpen,
     setIsLiveTelemetryOpen,
-    setIsDemoModalOpen,
+    setNellyExpanded,
     setIsWorkspaceModalOpen,
   } = useNellyStore();
 
@@ -140,7 +139,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
 
           {/* Wingman Toggle Button */}
           <button
-            onClick={() => setWingmanActive(!isWingmanActive)}
+            onClick={() => {
+              const next = !isWingmanActive;
+              setWingmanActive(next);
+              setNellyExpanded(next);
+            }}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-xl font-bold text-[11px] transition-all shadow-md leading-none cursor-pointer whitespace-nowrap ${
               isWingmanActive
                 ? 'cta-gradient-emerald text-white font-black ring-2 ring-emerald-400/70'
@@ -163,16 +166,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
             title="Launch Live Edge AI Posture Monitor"
           >
             <span>((•)) LIVE MONITOR</span>
-          </button>
-
-          {/* Watch 2-Min Executive Demo Button */}
-          <button
-            onClick={() => setIsDemoModalOpen(true)}
-            className="inline-flex items-center gap-1.5 cta-gradient-emerald border-2 border-[#D97706] text-white px-3 py-1.5 min-h-[36px] rounded-xl font-black text-[11px] transition-all shadow-md whitespace-nowrap leading-none cursor-pointer"
-            title="Watch 2-Min Executive Demo"
-          >
-            <Play size={12} className="fill-white text-white" />
-            <span>Watch 2-Min Executive Demo</span>
           </button>
 
           {/* Trust Center Quick Pill (2xl+) */}
@@ -210,16 +203,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
 
         {/* Right: Mobile Compact Controls (< 768px) with Collapsible Tray */}
         <div className="flex md:hidden items-center gap-1 flex-shrink-0" ref={menuRef}>
-          {/* Watch 2-Min Executive Demo Mobile Button */}
-          <button
-            onClick={() => setIsDemoModalOpen(true)}
-            className="cta-gradient-emerald border border-[#D97706] text-white px-2 py-1.5 min-h-[34px] rounded-lg font-black text-[9.5px] transition-all shadow-sm whitespace-nowrap leading-none cursor-pointer flex items-center gap-1"
-            title="Watch 2-Min Executive Demo"
-          >
-            <Play size={9} className="fill-white text-white shrink-0" />
-            <span>Watch 2-Min Executive Demo</span>
-          </button>
-
           {/* Collapsible Quick Menu Trigger */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -254,7 +237,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
               {/* Wingman Assistant Action */}
               <button
                 onClick={() => {
-                  setWingmanActive(!isWingmanActive);
+                  const next = !isWingmanActive;
+                  setWingmanActive(next);
+                  setNellyExpanded(next);
                   setIsMobileMenuOpen(false);
                 }}
                 className={`w-full flex items-center justify-between p-2.5 rounded-xl font-bold text-xs transition-colors cursor-pointer ${
